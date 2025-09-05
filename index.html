@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signup Form with Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+    }
+
+    .container {
+      width: 400px;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 25px;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      animation: fadeIn 1s ease;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    input:focus {
+      background: #fff;
+      color: #000;
+    }
+
+    .error {
+      color: #ff4d4d;
+      font-size: 13px;
+      display: none;
+      margin-bottom: 5px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #ff6a00;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #ff3c00;
+    }
+
+    /* Dashboard */
+    #dashboard {
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      border: 1px solid #fff;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background: rgba(0, 0, 0, 0.4);
+    }
+
+    td button {
+      background: red;
+      padding: 5px 8px;
+      font-size: 12px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    td button:hover {
+      background: darkred;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(20px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="signupBox">
+    <h2>Sign Up</h2>
+    <form id="signupForm">
+      <input type="text" id="name" placeholder="Full Name" required>
+      <div class="error" id="nameError">⚠ Name must be at least 3 characters.</div>
+
+      <input type="email" id="email" placeholder="Email Address" required>
+      <div class="error" id="emailError">⚠ Enter a valid email.</div>
+
+      <input type="password" id="password" placeholder="Password" required>
+      <div class="error" id="passwordError">⚠ Password must be at least 6 characters.</div>
+
+      <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+      <div class="error" id="confirmError">⚠ Passwords do not match.</div>
+
+      <button type="submit">Register</button>
+    </form>
+  </div>
+
+  <div class="container" id="dashboard">
+    <h2>User Dashboard</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Password (Hashed)</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody id="userTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const form = document.getElementById("signupForm");
+    const signupBox = document.getElementById("signupBox");
+    const dashboard = document.getElementById("dashboard");
+    const userTable = document.getElementById("userTable");
+
+    // Load users from localStorage
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+
+    // Simple hash function
+    function hashPassword(password) {
+      let hash = 0;
+      for (let i = 0; i < password.length; i++) {
+        hash = (hash << 5) - hash + password.charCodeAt(i);
+        hash = hash & hash;
+      }
+      return hash.toString(16);
+    }
+
+    function renderUsers() {
+      userTable.innerHTML = "";
+      users.forEach((user, index) => {
+        const row = `<tr>
+          <td>${user.name}</td>
+          <td>${user.email}</td>
+          <td>${user.password}</td>
+          <td><button onclick="deleteUser(${index})">Delete</button></td>
+        </tr>`;
+        userTable.innerHTML += row;
+      });
+    }
+
+    function deleteUser(index) {
+      users.splice(index, 1);
+      localStorage.setItem("users", JSON.stringify(users));
+      renderUsers();
+    }
+
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      let valid = true;
+
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const confirmPassword = document.getElementById("confirmPassword").value.trim();
+
+      document.querySelectorAll(".error").forEach(el => el.style.display = "none");
+
+      if (name.length < 3) {
+        document.getElementById("nameError").style.display = "block";
+        valid = false;
+      }
+
+      const emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+      if (!email.match(emailPattern)) {
+        document.getElementById("emailError").style.display = "block";
+        valid = false;
+      }
+
+      if (password.length < 6) {
+        document.getElementById("passwordError").style.display = "block";
+        valid = false;
+      }
+
+      if (password !== confirmPassword) {
+        document.getElementById("confirmError").style.display = "block";
+        valid = false;
+      }
+
+      if (valid) {
+        const newUser = {
+          name,
+          email,
+          password: hashPassword(password)
+        };
+        users.push(newUser);
+        localStorage.setItem("users", JSON.stringify(users));
+
+        form.reset();
+        signupBox.style.display = "none";
+        dashboard.style.display = "block";
+        renderUsers();
+      }
+    });
+
+    // If users already exist, show dashboard
+    if (users.length > 0) {
+      signupBox.style.display = "none";
+      dashboard.style.display = "block";
+      renderUsers();
+    }
+  </script>
+</body>
+</html>
